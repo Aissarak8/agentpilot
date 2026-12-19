@@ -17,6 +17,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  markdown-links:
+    name: Check local Markdown links
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - run: >-
+          python -m pip install --only-binary=:all: --no-deps --require-hashes -r .github/requirements-docs.txt
+      - run: packready check-links .
+      - name: Confirm that a renamed image breaks the check
+        run: |
+          fixture=$(mktemp -d)
+          mkdir "$fixture/docs"
+          echo '[guide](docs/guide.md#setup)' > "$fixture/README.md"
+          echo '![example](sample.png)' > "$fixture/docs/guide.md"
+          touch "$fixture/docs/sample.png"
+          packready check-links "$fixture"
+          mv "$fixture/docs/sample.png" "$fixture/docs/moved.png"
+          status=0
+          packready check-links "$fixture" > "$RUNNER_TEMP/missing.log" || status=$?
+          test "$status" = 1
+          grep -F 'docs/guide.md:1' "$RUNNER_TEMP/missing.log"
+          grep -F 'sample.png' "$RUNNER_TEMP/missing.log"
+
   test:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
