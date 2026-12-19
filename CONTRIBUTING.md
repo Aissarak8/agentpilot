@@ -2,6 +2,21 @@
 
 Thanks for helping improve AgentPilot.
 
+## Check documentation links
+
+In a clean checkout with a Python 3.12 virtual environment active, run:
+
+```powershell
+python -m pip install --only-binary=:all: --no-deps --require-hashes -r .github/requirements-docs.txt
+packready check-links .
+```
+
+The first command installs a hash-pinned wheel. The scan runs locally without
+fetching URLs. It reports the missing target and the referring file and line.
+For `docs/USER_GUIDE.md#setup`, it checks the file only. Heading names and
+external website availability are outside this check. CI uses a fresh checkout
+so untracked local files cannot hide missing assets.
+
 ## Workflow
 
 1. Search existing issues and security guidance.
